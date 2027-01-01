@@ -81,3 +81,33 @@
   .note { padding: 9px 12px; border-left: 3px solid var(--color-amber); background: var(--color-amber-soft); }
   .note-red { border-color: var(--color-red); background: var(--color-red-soft); }
 }
+
+/* Labels on the 3D map. */
+.map-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fff;
+  color: #0b2c5d;
+  font-weight: 650;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.map-tag:empty { display: none; }
+.map-tag-hospital { background: #0b2c5d; color: #fff; }
+.map-pulse span {
+  display: block;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 4px solid #f26522;
+  background: rgb(242 101 34 / 0.2);
+  animation: map-pulse 1.8s ease-out infinite;
+}
+@keyframes map-pulse {
+  from { transform: scale(0.2); opacity: 1; }
+  to { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-pulse span { animation: none; }
+}

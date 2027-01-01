@@ -99,10 +99,5 @@ describe('phones', () => {
 
 it('translates every text', () => {
   const shape = (v: unknown): unknown => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v);
-  const { reason: _en, ...en } = WORDS.en;
-  for (const lang of ['kn', 'hi'] as const) {
-    const { reason, ...rest } = WORDS[lang];
-    expect(shape(rest)).toEqual(shape(en));
-    expect(Object.keys(reason!)).toHaveLength(6);
-  }
+  for (const lang of ['kn', 'hi'] as const) expect(shape(WORDS[lang])).toEqual(shape(WORDS.en));
 });

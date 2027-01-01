@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { HOSPITAL, HOTSPOTS, PLACES } from '../data/places';
 import { vehicleStatus } from '../format';
 import { WORDS } from '../i18n';
 import { nodePoint, passedIndex, pointOnRoute, roadLines, routeLine } from '../map/network';
 import { useSimulation } from '../simulation';
-import type { Call, LatLng, Route } from '../types';
+import type { Call, LatLng, Route, State, Vehicle } from '../types';
+
+const Map3D = lazy(() => import('./Map3D'));
 
 // The base map is drawn on a canvas in kilometres from the hospital; routes, pins and
 // vehicles sit above it in an SVG in screen pixels.
@@ -63,9 +65,55 @@ interface Props {
   onVehicle?: (id: string) => void;
   /** Draws these waiting places instead of the live vehicles. */
   posts?: { id: string; label: string; node: number }[];
+  /** Show only the vehicles sent to this call, as a caller or driver would want. */
+  own?: boolean;
+  /** Open the 3D view behind the ambulance. */
+  chase?: boolean;
 }
 
-export function MapView({ call, onPick, picked, className = '', legend = WORDS.en.legend, reach, posts, focus, onVehicle }: Props) {
+function shown(state: State, { call, own, onPick }: Props): Vehicle[] {
+  // Someone choosing a pickup sees who is waiting, not vehicles busy elsewhere.
+  if (onPick) return state.vehicles.filter((v) => v.status === 'AVAILABLE' && !v.trip);
+  if (own && call) return state.vehicles.filter((v) => v.callId === call.id);
+  return state.vehicles;
+}
+
+/** The built-in map, replaced by the 3D street map while a call is running and the internet is there. */
+export function MapView(props: Props) {
+  const { state } = useSimulation();
+  const { call, className = '' } = props;
+  const [flat, setFlat] = useState(false);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const running = !!call?.vehicleId && call.status !== 'CLOSED' && call.status !== 'HANDED_OFF' && !props.onPick && !props.posts && !props.reach;
+  const want = running && !flat && !failed;
+  const look = state.mode === 'LATE_NIGHT' ? 'night' : 'day';
+  const ready = readyFor === look;
+  const pick = (next: boolean) => { setFlat(next); setReadyFor(null); setFailed(false); };
+  return (
+    <div className={`relative ${className}`}>
+      {!(want && ready) && <FlatMap {...props} className="h-full w-full !absolute inset-0" />}
+      {want && (
+        <div className="absolute inset-0" style={{ visibility: ready ? 'visible' : 'hidden' }}>
+          <Suspense fallback={null}>
+            <Map3D key={look} night={look === 'night'} call={call} vehicles={shown(state, props)} chase={props.chase} onVehicle={props.onVehicle}
+              onReady={() => setReadyFor(look)} onFail={() => { setFailed(true); setReadyFor(null); }} />
+          </Suspense>
+        </div>
+      )}
+      {running && (
+        <div className="absolute left-3 top-3 flex items-center gap-1.5" role="group" aria-label="Map type">
+          <button className={`btn btn-small ${want ? 'btn-main' : ''}`} aria-pressed={want} onClick={() => pick(false)}>3D</button>
+          <button className={`btn btn-small ${want ? '' : 'btn-main'}`} aria-pressed={!want} onClick={() => pick(true)}>2D</button>
+          {failed && <span className="bg-white px-2 py-1 text-[14px]">3D needs the internet.</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FlatMap(props: Props) {
+  const { call, onPick, picked, className = '', legend = WORDS.en.legend, reach, posts, focus, onVehicle } = props;
   const { state } = useSimulation();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -185,10 +233,10 @@ export function MapView({ call, onPick, picked, className = '', legend = WORDS.e
   const hospitalAt = project(HOSPITAL);
   const marks = posts
     ? posts.map((p) => ({ id: p.id, label: p.label, title: p.label, point: nodePoint(p.node), colour: '#0b2c5d', solid: true }))
-    : state.vehicles.map((v) => {
+    : shown(state, props).map((v) => {
       const down = v.status === 'BREAKDOWN' || v.status === 'MAINTENANCE';
       return {
-        id: v.id, label: v.callSign, title: `${v.callSign}: ${vehicleStatus(v)}`,
+        id: v.id, label: v.trip && !v.callId ? `${v.callSign} (returning)` : v.callSign, title: `${v.callSign}: ${vehicleStatus(v)}`,
         point: v.trip ? pointOnRoute(v.trip.route, v.trip.doneMin) : nodePoint(v.node),
         colour: down ? '#b3261e' : v.callId ? '#0b2c5d' : '#1c6b43', solid: down || !!v.callId,
       };

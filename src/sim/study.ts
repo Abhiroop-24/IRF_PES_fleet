@@ -1,11 +1,8 @@
 import { minutesFrom, planRoutes } from '../map/network';
 import type { Route, State, TrafficMode, Triage, Vehicle } from '../types';
 import { homeNode, zoneNodes } from './coverage';
-import { currentNode, rankVehicles, TARGET_MIN } from './dispatch';
+import { currentNode, rankVehicles, TARGET_MIN, HANDOVER_MIN, SCENE_MIN } from './dispatch';
 
-/** Assumed time the crew spends with the patient, and at the hospital door. */
-export const SCENE_MIN = 12;
-export const HANDOVER_MIN = 10;
 /** Assumed mix of priorities. */
 export const MIX: Record<Triage, number> = { RED: 0.3, ORANGE: 0.45, GREEN: 0.25 };
 

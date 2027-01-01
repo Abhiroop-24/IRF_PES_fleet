@@ -3,6 +3,7 @@ import { ACCOUNTS } from '../data/seed';
 import { clock, MODE_LABEL } from '../format';
 import { useSimulation } from '../simulation';
 import type { TrafficMode } from '../types';
+import { Brand } from './Brand';
 import { GuidedDemo } from './GuidedDemo';
 
 const SPEEDS = [1, 10, 30, 60];
@@ -14,8 +15,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const { notice } = state;
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-x-6 bg-navy px-5 text-white">
-        <strong className="py-2.5 text-[18px]">PES SHRS</strong>
+      <header className="flex items-center gap-x-5 bg-navy pr-5 text-white">
+        <Brand />
         <nav aria-label="View as" className="hidden self-stretch lg:flex">
           {ACCOUNTS.map((a) => (
             <button

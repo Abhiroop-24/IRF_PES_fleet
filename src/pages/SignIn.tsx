@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import logo from '../assets/pes-university.png';
 import { ACCOUNTS } from '../data/seed';
 import { useSimulation } from '../simulation';
 import type { Role } from '../types';
@@ -18,8 +19,8 @@ export function SignIn() {
   const [failed, setFailed] = useState(false);
   return (
     <div className="h-dvh overflow-y-auto">
-      <div className="bg-navy px-5 py-2.5 text-[17px] font-semibold text-white">PES SHRS</div>
       <div className="mx-auto max-w-[960px] px-5 py-12">
+        <img src={logo} alt="PES University" className="mb-8 h-[88px] w-auto" />
         <h1 className="!text-[32px]">Ambulance dispatch for PES Hospital, Electronic City</h1>
         <p className="mt-2 max-w-[60ch] text-muted">
           A working prototype from the PES University IRF project. Vehicles, patients and traffic are simulated on the real

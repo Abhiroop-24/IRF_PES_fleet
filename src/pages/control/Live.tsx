@@ -179,7 +179,7 @@ function VehicleList({ focus, onChoose }: { focus: string | null; onChoose: (id:
               <button className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left hover:bg-white ${v.id === focus ? 'bg-white' : ''}`} aria-pressed={v.id === focus} onClick={() => onChoose(v.id)}>
                 <StatusDot vehicle={v} />
                 <span className="whitespace-nowrap font-semibold">{v.callSign}</span>
-                <span className="ml-auto truncate text-[14px] text-muted">{v.status === 'BREAKDOWN' ? 'Down' : v.status === 'AVAILABLE' && why ? why : VEHICLE_STATUS[v.status]}</span>
+                <span className="ml-auto truncate text-[14px] text-muted">{v.status === 'BREAKDOWN' ? 'Down' : v.status === 'AVAILABLE' && why ? why : v.status === 'AVAILABLE' && v.trip ? 'Returning to base' : VEHICLE_STATUS[v.status]}</span>
               </button>
               {v.status === 'BREAKDOWN' && <button className="btn btn-small" onClick={() => act({ type: 'repair', vehicleId: v.id })}>Repair</button>}
             </li>

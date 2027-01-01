@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MODE_LABEL } from '../../format';
 import { suggestParking } from '../../sim/coverage';
-import { TARGET_MIN } from '../../sim/dispatch';
-import { HANDOVER_MIN, makeCalls, MIX, runStudy, SCENE_MIN, type Strategy, type StudyResult } from '../../sim/study';
+import { TARGET_MIN, HANDOVER_MIN, SCENE_MIN } from '../../sim/dispatch';
+import { makeCalls, MIX, runStudy, type Strategy, type StudyResult } from '../../sim/study';
 import { useSimulation } from '../../simulation';
 import type { State, TrafficMode } from '../../types';
 
@@ -141,8 +141,8 @@ export function Compare() {
         <p className="mt-1 max-w-[80ch] text-muted">
           Simulated, not measured. Calls come from random road junctions in the zone, {MIX.RED * 100}% critical, {MIX.ORANGE * 100}% urgent and{' '}
           {MIX.GREEN * 100}% non-urgent, with targets of {TARGET_MIN.RED}, {TARGET_MIN.ORANGE} and {TARGET_MIN.GREEN} minutes. Crews spend {SCENE_MIN} minutes with the patient and{' '}
-          {HANDOVER_MIN} at the hospital. Arrival counts crew boarding and any wait for a free ambulance. Every call gets a PES
-          ambulance here, even late; the live dispatcher would pass late ones to 108/112. Road speeds are the estimates in the Coverage tab.
+          {HANDOVER_MIN} at the hospital. Arrival counts crew boarding and any wait for a free ambulance. Every call waits for a PES
+          ambulance here; live, a call goes to 108/112 when none is free. Road speeds are the estimates in the Coverage tab.
         </p>
       </section>
     </div>

@@ -13,7 +13,6 @@ export interface Words {
   where: string;
   whereHint: string;
   away: (km: string) => string;
-  outside: string;
   what: string;
   whatHint: string;
   serious: string;
@@ -29,10 +28,15 @@ export interface Words {
   chooseSeverity: string;
   coming: (min: string) => string;
   toHospital: (min: string) => string;
-  status: Record<Exclude<CallStatus, 'ASSIGNED' | 'TO_SCENE' | 'TO_HOSPITAL'>, string>;
+  status: Record<Exclude<CallStatus, 'ASSIGNED' | 'TO_SCENE' | 'TO_HOSPITAL' | 'HANDED_OFF'>, string>;
   minutes: (n: number) => string;
   cannot: string;
-  reason: Record<HandoffCode, string> | null;
+  reason: Record<HandoffCode, string>;
+  /** Said on the form, before sending, when PES cannot take the patient. */
+  callYourself: (a: string, b: string) => string;
+  callNow: (a: string, b: string) => string;
+  change: string;
+  late: (a: string, b: string) => string;
   call: (number: string) => string;
   tell: string;
   place: string;
@@ -48,6 +52,7 @@ export interface Words {
   progress: string;
   steps: Record<keyof Times, string>;
   again: string;
+  back: string;
   legend: [string, string, string, string];
 }
 
@@ -57,7 +62,6 @@ const en: Words = {
   where: 'Where is the patient?',
   whereHint: 'Tap the map, or choose a landmark.',
   away: (km) => `${km} from the hospital.`,
-  outside: 'This is outside our area, so the request will go to 108/112.',
   what: 'What happened?',
   whatHint: 'For example: fell from a bike, leg bleeding',
   serious: 'How serious is it?',
@@ -81,11 +85,20 @@ const en: Words = {
     ON_SCENE: 'The crew is with the patient',
     AT_HOSPITAL: 'The patient is at the hospital',
     CLOSED: 'The hospital has taken over care',
-    HANDED_OFF: 'Call 108 or 112 now',
   },
   minutes: (n) => (n < 1 ? 'under 1 min' : `${Math.round(n)} min`),
   cannot: 'We cannot send a PES ambulance.',
-  reason: null, // English shows the dispatcher's own sentence
+  reason: {
+    infant: 'PES ambulances do not carry equipment for babies under 12 months.',
+    childbirth: 'PES ambulances are not equipped for childbirth.',
+    ventilator: 'PES ambulances do not carry a ventilator.',
+    outside: 'This place is outside our area.',
+    busy: 'No PES ambulance is free.',
+  },
+  callYourself: (a, b) => `Please call ${a} or ${b} yourself. This app does not call them for you.`,
+  callNow: (a, b) => `Call ${a} or ${b} now`,
+  change: 'Change my answers',
+  late: (a, b) => `This is longer than it should take. Call ${a} or ${b} as well, in case they can reach you sooner.`,
   call: (n) => `Call ${n}`,
   tell: 'Tell them',
   place: 'Place',
@@ -101,6 +114,7 @@ const en: Words = {
   progress: 'Progress',
   steps: { t0: 'Requested', t1: 'Assigned', t2: 'Moving', t3: 'On scene', t4: 'At hospital', t5: 'Handed over' },
   again: 'New request',
+  back: 'Back to my ambulance',
   legend: ['Available', 'On a call', 'Out of service', 'Hotspot'],
 };
 
@@ -110,7 +124,6 @@ const kn: Words = {
   where: 'ರೋಗಿ ಎಲ್ಲಿದ್ದಾರೆ?',
   whereHint: 'ನಕ್ಷೆಯನ್ನು ಒತ್ತಿ, ಅಥವಾ ಹತ್ತಿರದ ಸ್ಥಳವನ್ನು ಆರಿಸಿ.',
   away: (km) => `ಆಸ್ಪತ್ರೆಯಿಂದ ${km} ದೂರ.`,
-  outside: 'ಇದು ನಮ್ಮ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದೆ. ಆದ್ದರಿಂದ ಕೋರಿಕೆ 108/112 ಗೆ ಹೋಗುತ್ತದೆ.',
   what: 'ಏನಾಯಿತು?',
   whatHint: 'ಉದಾಹರಣೆ: ಬೈಕ್‌ನಿಂದ ಬಿದ್ದು ಕಾಲಿನಿಂದ ರಕ್ತ ಬರುತ್ತಿದೆ',
   serious: 'ಎಷ್ಟು ಗಂಭೀರವಾಗಿದೆ?',
@@ -134,18 +147,20 @@ const kn: Words = {
     ON_SCENE: 'ಸಿಬ್ಬಂದಿ ರೋಗಿಯ ಜೊತೆಗಿದ್ದಾರೆ',
     AT_HOSPITAL: 'ರೋಗಿ ಆಸ್ಪತ್ರೆ ತಲುಪಿದ್ದಾರೆ',
     CLOSED: 'ಆಸ್ಪತ್ರೆಯವರು ಚಿಕಿತ್ಸೆಯ ಹೊಣೆ ವಹಿಸಿಕೊಂಡಿದ್ದಾರೆ',
-    HANDED_OFF: 'ಈಗಲೇ 108 ಅಥವಾ 112 ಗೆ ಕರೆ ಮಾಡಿ',
   },
   minutes: (n) => (n < 1 ? '1 ನಿಮಿಷದೊಳಗೆ' : `${Math.round(n)} ನಿಮಿಷಗಳಲ್ಲಿ`),
   cannot: 'PES ಆಂಬ್ಯುಲೆನ್ಸ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   reason: {
     infant: 'ರೋಗಿಯ ವಯಸ್ಸು 12 ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ. ನಮ್ಮಲ್ಲಿ ಶಿಶುಗಳಿಗೆ ಬೇಕಾದ ಉಪಕರಣಗಳಿಲ್ಲ.',
-    childbirth: 'ಹೆರಿಗೆಗೆ ಬೇರೆ ಆಂಬ್ಯುಲೆನ್ಸ್ ಬೇಕು (102/108).',
+    childbirth: 'ನಮ್ಮ ಆಂಬ್ಯುಲೆನ್ಸ್‌ನಲ್ಲಿ ಹೆರಿಗೆಗೆ ಬೇಕಾದ ವ್ಯವಸ್ಥೆ ಇಲ್ಲ.',
     ventilator: 'ನಮ್ಮ ಆಂಬ್ಯುಲೆನ್ಸ್‌ನಲ್ಲಿ ವೆಂಟಿಲೇಟರ್ ಇಲ್ಲ.',
     outside: 'ಈ ಸ್ಥಳ ನಮ್ಮ ಸೇವಾ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದೆ.',
     busy: 'ಯಾವುದೇ ಆಂಬ್ಯುಲೆನ್ಸ್ ಈಗ ಲಭ್ಯವಿಲ್ಲ.',
-    slow: 'ನಮ್ಮ ಆಂಬ್ಯುಲೆನ್ಸ್ ಸಮಯಕ್ಕೆ ಸರಿಯಾಗಿ ತಲುಪಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   },
+  callYourself: (a, b) => `ದಯವಿಟ್ಟು ನೀವೇ ${a} ಅಥವಾ ${b} ಗೆ ಕರೆ ಮಾಡಿ. ಈ ಆ್ಯಪ್ ನಿಮ್ಮ ಪರವಾಗಿ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.`,
+  callNow: (a, b) => `ಈಗಲೇ ${a} ಅಥವಾ ${b} ಗೆ ಕರೆ ಮಾಡಿ`,
+  change: 'ಉತ್ತರಗಳನ್ನು ಬದಲಿಸಿ',
+  late: (a, b) => `ಇದು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ. ${a} ಅಥವಾ ${b} ಗೂ ಕರೆ ಮಾಡಿ, ಅವರು ಬೇಗ ತಲುಪಬಹುದು.`,
   call: (n) => `${n} ಗೆ ಕರೆ ಮಾಡಿ`,
   tell: 'ಅವರಿಗೆ ಇದನ್ನು ತಿಳಿಸಿ',
   place: 'ಸ್ಥಳ',
@@ -161,6 +176,7 @@ const kn: Words = {
   progress: 'ಪ್ರಗತಿ',
   steps: { t0: 'ಕೋರಿಕೆ ಬಂದಿದೆ', t1: 'ಆಂಬ್ಯುಲೆನ್ಸ್ ನಿಗದಿ', t2: 'ಹೊರಟಿದೆ', t3: 'ಸ್ಥಳ ತಲುಪಿದೆ', t4: 'ಆಸ್ಪತ್ರೆ ತಲುಪಿದೆ', t5: 'ಆಸ್ಪತ್ರೆಗೆ ಹಸ್ತಾಂತರ' },
   again: 'ಹೊಸ ಕೋರಿಕೆ',
+  back: 'ನನ್ನ ಆಂಬ್ಯುಲೆನ್ಸ್‌ಗೆ ಹಿಂತಿರುಗಿ',
   legend: ['ಲಭ್ಯವಿದೆ', 'ಕರೆಯಲ್ಲಿದೆ', 'ಸೇವೆಯಲ್ಲಿಲ್ಲ', 'ಅಪಘಾತ ವಲಯ'],
 };
 
@@ -170,7 +186,6 @@ const hi: Words = {
   where: 'मरीज़ कहाँ है?',
   whereHint: 'नक्शे पर दबाएँ, या पास की जगह चुनें।',
   away: (km) => `अस्पताल से ${km} दूर।`,
-  outside: 'यह हमारे क्षेत्र से बाहर है, इसलिए अनुरोध 108/112 को जाएगा।',
   what: 'क्या हुआ?',
   whatHint: 'उदाहरण: बाइक से गिरे, पैर से खून बह रहा है',
   serious: 'हालत कितनी गंभीर है?',
@@ -194,18 +209,20 @@ const hi: Words = {
     ON_SCENE: 'मेडिकल टीम मरीज़ के साथ है',
     AT_HOSPITAL: 'मरीज़ अस्पताल पहुँच गया है',
     CLOSED: 'अस्पताल ने इलाज की ज़िम्मेदारी ले ली है',
-    HANDED_OFF: 'अभी 108 या 112 पर कॉल करें',
   },
   minutes: (n) => (n < 1 ? '1 मिनट से कम' : `${Math.round(n)} मिनट`),
   cannot: 'हम PES एम्बुलेंस नहीं भेज सकते।',
   reason: {
     infant: 'मरीज़ 12 महीने से छोटा है। हमारे पास शिशुओं के उपकरण नहीं हैं।',
-    childbirth: 'प्रसव के लिए दूसरी एम्बुलेंस चाहिए (102/108)।',
+    childbirth: 'हमारी एम्बुलेंस में प्रसव की सुविधा नहीं है।',
     ventilator: 'हमारी एम्बुलेंस में वेंटिलेटर नहीं है।',
     outside: 'यह जगह हमारे सेवा क्षेत्र से बाहर है।',
     busy: 'अभी कोई एम्बुलेंस खाली नहीं है।',
-    slow: 'हमारी एम्बुलेंस समय पर नहीं पहुँच सकती।',
   },
+  callYourself: (a, b) => `कृपया खुद ${a} या ${b} पर कॉल करें। यह ऐप आपकी ओर से कॉल नहीं करता।`,
+  callNow: (a, b) => `अभी ${a} या ${b} पर कॉल करें`,
+  change: 'जवाब बदलें',
+  late: (a, b) => `इसमें सामान्य से ज़्यादा समय लगेगा। ${a} या ${b} पर भी कॉल करें, शायद वे जल्दी पहुँच सकें।`,
   call: (n) => `${n} पर कॉल करें`,
   tell: 'उन्हें यह बताएँ',
   place: 'जगह',
@@ -221,6 +238,7 @@ const hi: Words = {
   progress: 'स्थिति',
   steps: { t0: 'अनुरोध मिला', t1: 'एम्बुलेंस तय हुई', t2: 'रवाना हुई', t3: 'मरीज़ तक पहुँची', t4: 'अस्पताल पहुँची', t5: 'अस्पताल को सौंपा' },
   again: 'नया अनुरोध',
+  back: 'मेरी एम्बुलेंस पर वापस जाएँ',
   legend: ['उपलब्ध', 'कॉल पर', 'सेवा में नहीं', 'दुर्घटना क्षेत्र'],
 };
 

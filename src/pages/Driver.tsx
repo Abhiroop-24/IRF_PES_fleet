@@ -50,7 +50,7 @@ export function Driver() {
         )}
         <p className="text-[14px] text-muted">{vehicle.callSign}, {vehicle.plate}. Arrival times are recorded from GPS, so there is nothing to tap when you arrive.</p>
       </div>
-      <MapView call={call} focus={vehicle.id} className="order-1 h-[40dvh] lg:order-2 lg:h-auto" />
+      <MapView call={call} own chase focus={vehicle.id} className="order-1 h-[40dvh] lg:order-2 lg:h-auto" />
     </div>
   );
 }

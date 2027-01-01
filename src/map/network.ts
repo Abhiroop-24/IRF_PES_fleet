@@ -294,3 +294,56 @@ export function pointOnRoute(route: Route, min: number): LatLng {
   }
   return pts[pts.length - 1];
 }
+
+/** Compass bearing from `a` to `b` in degrees. */
+export const bearing = (a: LatLng, b: LatLng) => (Math.atan2((b.lng - a.lng) * KM_LNG, (b.lat - a.lat) * KM_LAT) * 180) / Math.PI;
+
+/** The route cut into stretches by how much traffic slows them: 0 little, 1 slow, 2 very slow. */
+export function trafficLines(route: Route): { level: number; points: LatLng[] }[] {
+  const out: { level: number; points: LatLng[] }[] = [];
+  route.edges.forEach((id, i) => {
+    const e = edges[id];
+    const ratio = (route.at[i + 1] - route.at[i]) / ((e[4] / 1000 / ROAD_CLASSES[e[2]].kmh) * 60 || 1);
+    const level = ratio >= 2 ? 2 : ratio >= 1.6 ? 1 : 0;
+    const points = edgePoints(id, route.nodes[i]);
+    const last = out.at(-1);
+    if (last?.level === level) last.points.push(...points.slice(1));
+    else out.push({ level, points });
+  });
+  return out;
+}
+
+export interface Turn { metres: number; side: 'left' | 'right' | 'arrive'; road: string }
+
+/** A point about 25 m along the line, so a kink at the junction itself does not count as a turn. */
+function ahead(points: LatLng[]): LatLng {
+  return points.find((p) => distanceKm(points[0], p) >= 0.025) ?? points[points.length - 1];
+}
+
+/** The next turn on the route after `min` minutes, or the arrival if none is left. */
+export function nextTurn(route: Route, min: number): Turn {
+  const i = passedIndex(route, min);
+  if (i >= route.edges.length) return { metres: 0, side: 'arrive', road: '' };
+  const part = (min - route.at[i]) / (route.at[i + 1] - route.at[i] || 1);
+  let metres = edges[route.edges[i]][4] * (1 - Math.min(1, Math.max(0, part)));
+  for (let k = i + 1; k < route.edges.length; k++) {
+    const node = route.nodes[k];
+    let roads = 0;
+    for (const [a, b] of incident(node)) roads += Number(a === node) + Number(b === node);
+    const back = ahead(edgePoints(route.edges[k - 1], node));
+    const on = ahead(edgePoints(route.edges[k], node));
+    const angle = ((bearing(nodePoint(node), on) - bearing(back, nodePoint(node)) + 540) % 360) - 180;
+    if (roads > 2 && Math.abs(angle) >= 40) return { metres, side: angle < 0 ? 'left' : 'right', road: names[edges[route.edges[k]][5]] ?? '' };
+    metres += edges[route.edges[k]][4];
+  }
+  return { metres, side: 'arrive', road: '' };
+}
+
+let touching: Map<number, number[][]> | null = null;
+function incident(node: number): number[][] {
+  if (!touching) {
+    touching = new Map();
+    for (const e of edges) for (const n of new Set([e[0], e[1]])) touching.set(n, [...(touching.get(n) ?? []), e]);
+  }
+  return touching.get(node) ?? [];
+}

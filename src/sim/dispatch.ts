@@ -75,3 +75,7 @@ export function rankVehicles(state: State, node: number, triage: Triage, exclude
     })
     .sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked) || a.score - b.score);
 }
+
+/** Assumed minutes with the patient before leaving, and at the hospital door. */
+export const SCENE_MIN = 12;
+export const HANDOVER_MIN = 10;

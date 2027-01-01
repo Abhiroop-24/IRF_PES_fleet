@@ -66,10 +66,12 @@ describe('handing off to 108/112', () => {
   it('excluded patients', () => {
     expect(book(start(), 'SINGASANDRA', 'RED', { infant: true }).calls[0].handoffReason).toMatch(/12 months/);
   });
-  it('when no unit can meet the target', () => {
+  it('but not for being late: the quickest unit still goes', () => {
     const s = book(start(), 'HARALUR', 'RED');
-    if (s.calls[0].status === 'HANDED_OFF') expect(s.calls[0].handoffReason).toMatch(/target is 8 min/);
-    else expect((s.calls[0].promisedAt! - s.now) / 60_000).toBeLessThanOrEqual(TARGET_MIN.RED);
+    const call = s.calls[0];
+    expect(call.status).toBe('ASSIGNED');
+    expect((call.promisedAt! - s.now) / 60_000).toBeGreaterThan(TARGET_MIN.RED);
+    expect(s.log.some((e) => e.text.includes('past the 8 min target'))).toBe(true);
   });
   it('when every unit is out', () => {
     let s = start();

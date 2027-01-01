@@ -167,7 +167,7 @@ export interface Failover {
   reason: string;
 }
 
-export type HandoffCode = 'infant' | 'childbirth' | 'ventilator' | 'outside' | 'busy' | 'slow';
+export type HandoffCode = 'infant' | 'childbirth' | 'ventilator' | 'outside' | 'busy';
 
 export type CallStatus =
   | 'ASSIGNED'

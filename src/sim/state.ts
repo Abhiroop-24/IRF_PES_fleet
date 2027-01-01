@@ -6,7 +6,7 @@ import type {
   State, TrafficMode, Triage, Vehicle, VehicleType, Vitals,
 } from '../types';
 import {
-  blockedReason, currentNode, exclusionReason, preferredPlan, rankVehicles,
+  blockedReason, currentNode, exclusionReason, HANDOVER_MIN, preferredPlan, rankVehicles, SCENE_MIN,
   SERVICE_MARGIN_KM, TARGET_MIN, zoneKm,
 } from './dispatch';
 import { addEntry } from './log';
@@ -189,6 +189,15 @@ function tick(s: State, ms: number): State {
     s = setVehicle(s, before.id, { trip: moved.trip });
     if (doneMin >= before.trip.route.min) s = arrive(s, moved);
   }
+  // If nobody presses the crew's buttons the call still moves on. Otherwise every
+  // ambulance ends up waiting with a patient and new callers are refused.
+  for (const c of s.calls) {
+    if (c.status === 'ON_SCENE' && s.now - c.times.t3! >= SCENE_MIN * MINUTE) {
+      s = reducer(s, { type: 'leaveScene', actor: 'Crew (automatic)', callId: c.id });
+    } else if (c.status === 'AT_HOSPITAL' && s.now - c.times.t4! >= HANDOVER_MIN * MINUTE) {
+      s = reducer(s, { type: 'confirmHandover', actor: 'Hospital (automatic)', callId: c.id });
+    }
+  }
   for (const c of s.calls) {
     const attended = c.status === 'ON_SCENE' || c.status === 'TO_HOSPITAL' || c.status === 'AT_HOSPITAL' || (isOpen(c) && c.bikeArrivedAt);
     if (attended && s.now - (c.vitals.at(-1)?.at ?? 0) >= VITALS_EVERY_MS) {
@@ -248,12 +257,8 @@ function createCall(s: State, input: CallInput): State {
   if (!ready.length) return handOff(s, id, 'busy', 'No PES unit is free.');
   const target = TARGET_MIN[input.triage];
   const soonest = ready.reduce((a, b) => (b.arrivalMin < a.arrivalMin ? b : a));
-  // In a crash every free unit is used in order of urgency, even if it will be late.
-  const best = ready.find((c) => c.arrivalMin <= target) ?? (input.incident ? soonest : undefined);
-  if (!best) {
-    return handOff(s, id, 'slow', `The soonest PES unit needs ${soonest.arrivalMin.toFixed(0)} min; the target is ${target} min.`);
-  }
-
+  // If none can make the target the quickest still goes: late help beats none.
+  const best = ready.find((c) => c.arrivalMin <= target) ?? soonest;
   s = setVehicle(s, best.vehicle.id, (v) => ({
     status: 'ASSIGNED', callId: id, node: currentNode(v), trip: { route: best.routes[best.plan], doneMin: 0 },
   }));

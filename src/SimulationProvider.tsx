@@ -5,7 +5,7 @@ import { usePhoneHost } from './phone/host';
 import { SimulationContext, type ControlTab, type Simulation } from './simulation';
 import type { State } from './types';
 
-const STORE = 'pes-dispatch-v4';
+const STORE = 'pes-dispatch-v6';
 const ACCOUNT = 'pes-dispatch-account';
 const TICK_MS = 250;
 const MAX_STEP_MS = 1000;
@@ -17,7 +17,8 @@ function load(): State {
   } catch {
     // Unreadable or blocked storage: start fresh.
   }
-  return initialState(Date.now());
+  // Nothing moves until someone asks for an ambulance.
+  return initialState(Date.now(), false);
 }
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
@@ -76,7 +77,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     setSpeed,
     reset: () => {
       setGuided(false);
-      dispatch({ type: 'reset', actor: 'System', state: initialState(Date.now()) });
+      dispatch({ type: 'reset', actor: 'System', state: initialState(Date.now(), false) });
     },
     tab,
     setTab,

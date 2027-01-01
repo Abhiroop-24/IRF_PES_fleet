@@ -66,7 +66,7 @@ const STEPS: Step[] = [
   {
     account: CALLER, speed: 60, readSec: 6,
     text: (s) => `The caller is told about the change. The clock is sped up until ${unit(s, callOf(s))} arrives.`,
-    until: (s) => callOf(s)?.status === 'ON_SCENE',
+    until: (s) => callOf(s)?.times.t3 !== undefined,
   },
   {
     account: ED, speed: 10, readSec: 12,
@@ -83,7 +83,7 @@ const STEPS: Step[] = [
       const id = callOf(s)?.id;
       if (id) run({ type: 'leaveScene', actor: 'Paramedic', callId: id });
     },
-    until: (s) => callOf(s)?.status === 'AT_HOSPITAL',
+    until: (s) => callOf(s)?.times.t4 !== undefined,
   },
   {
     account: ED, speed: 1, readSec: 10,

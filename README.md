@@ -2,7 +2,7 @@
 
 A browser demo of the dispatch flow proposed in our South India EMS review, for the PES University IRF project. It covers a call from request to hospital handover for a small fleet within 5 km of PES University Hospital, Electronic City.
 
-Roads are real (OpenStreetMap). Vehicles, people, traffic and vitals are simulated. Nothing contacts 108, 112 or any outside service.
+Roads are real (OpenStreetMap). Vehicles, people, traffic and vitals are simulated. Nothing contacts 108 or 112. During a call the 3D map loads streets and buildings from OpenFreeMap.
 
 ## Run
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-It works offline once installed. State is kept in the browser; **Reset demo** starts again.
+It works offline once installed, except the 3D map: without internet the built-in 2D map is shown instead. The app starts with every ambulance parked; only vehicles on a call, or driving back from one, move. State is kept in the browser; **Reset demo** starts again.
 
 ## Accounts
 
@@ -41,15 +41,15 @@ Anyone with the QR link can send a request while **Accept phones** is on. The li
 
 ## How dispatch works
 
-1. Infants, active labour and ventilator patients go to 108/112, and so does any pickup outside the radius.
+1. PES does not take infants under 12 months, active labour or ventilator patients (the exclusions in our North India review), or any pickup outside the radius. The form says so as soon as a box is ticked, and the caller is told which number to phone.
 2. Vehicles are ruled out if they are busy, broken down, in maintenance, without GPS, or without a driver and an on-duty paramedic.
-3. The rest are scored on arrival time, distance and traffic delay. The lowest score that meets the target time goes (8, 12 or 20 minutes by priority). If none can, the call goes to 108/112.
+3. The rest are scored on arrival time, distance and traffic delay. The lowest score that meets the target time goes (8, 12 or 20 minutes by priority). If none can, the quickest still goes and the caller is told to phone 108 or 112 as well. Calls go to 108/112 when no ambulance is free.
 4. In rush hour or late at night, a bike responder goes too if it would get there first.
 5. If the vehicle breaks down, or traffic puts it more than 5 minutes behind and another is quicker, it is replaced.
 
 T0 to T5 are written when each event happens in the simulation. None are typed in or generated.
 
-In a simulated crash, every free ambulance is used in order of urgency, even if it will be late.
+In a simulated crash, free ambulances are used in order of urgency.
 
 ## What the comparison shows
 
@@ -69,7 +69,7 @@ The gain comes from where the ambulances wait. The scoring formula did no better
 
 - Road speeds and traffic slowdowns (`src/map/network.ts`) are estimates.
 - Hotspots (`src/data/places.ts`) are placeholders picked from the road layout, not crash records.
-- Time with the patient, handover time, the mix of priorities and the spread of calls in **Compare** (`src/sim/study.ts`) are assumed.
+- Time with the patient, handover time, the mix of priorities and the spread of calls in **Compare** (`src/sim/study.ts`) are assumed. If nobody presses the crew's buttons, a call moves on by itself after the same assumed times: 12 minutes with the patient and 10 at the hospital (`src/sim/dispatch.ts`).
 - The Kannada and Hindi (`src/i18n.ts`) need checking by a native speaker.
 - Crew boarding times (`src/data/seed.ts`) are made up, as are all people and vehicles.
 
@@ -86,4 +86,4 @@ The gain comes from where the ambulances wait. The scoring formula did no better
 
 `npm test` runs the tests, `npm run build` the production build.
 
-Map data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+3D map tiles by [OpenFreeMap](https://openfreemap.org), drawn with MapLibre; the ambulance model is drawn with three.js. Traffic colours on the 3D route come from the app's assumed speeds, not live traffic. Map data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).

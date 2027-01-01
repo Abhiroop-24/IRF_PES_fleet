@@ -31,7 +31,8 @@ export function Scoring() {
   );
   const target = TARGET_MIN[triage];
   const outside = zoneKm(node) > state.settings.radiusKm;
-  const pick = outside ? undefined : ranked.find((c) => !c.blocked && c.arrivalMin <= target);
+  const ready = outside ? [] : ranked.filter((c) => !c.blocked);
+  const pick = ready.find((c) => c.arrivalMin <= target) ?? ready.toSorted((a, b) => a.arrivalMin - b.arrivalMin)[0];
 
   return (
     <div className="grid gap-8 px-5 py-5 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -68,8 +69,8 @@ export function Scoring() {
         </div>
         <p className="mt-4 text-[17px]">
           {pick
-            ? <><strong>{pick.vehicle.callSign}</strong>, arriving in {pick.arrivalMin.toFixed(1)} min. The target is {target} min.</>
-            : <><strong>108/112.</strong> {outside ? `The pickup is ${km(zoneKm(node))} away, outside the zone.` : `No PES vehicle can arrive within ${target} min.`}</>}
+            ? <><strong>{pick.vehicle.callSign}</strong>, arriving in {pick.arrivalMin.toFixed(1)} min. The target is {target} min{pick.arrivalMin > target && ', so it will be late'}.</>
+            : <><strong>108/112.</strong> {outside ? `The pickup is ${km(zoneKm(node))} away, outside the zone.` : 'No PES ambulance is free.'}</>}
         </p>
         <div className="mt-3 overflow-x-auto">
           <table className="table">
@@ -98,7 +99,7 @@ export function Scoring() {
         </div>
         <div className="mt-5 grid max-w-[72ch] gap-2 text-muted">
           <p>
-            The lowest score goes, out of the vehicles that are ready and can meet the target. Arrival is crew boarding time plus
+            The lowest score goes, out of the vehicles that are ready and can meet the target. If none can, the quickest goes. Arrival is crew boarding time plus
             the chosen route in {MODE_LABEL[state.mode].toLowerCase()} traffic. It is multiplied by {TRIAGE_FACTOR.RED} for critical
             calls and {TRIAGE_FACTOR.ORANGE} for urgent ones.
           </p>

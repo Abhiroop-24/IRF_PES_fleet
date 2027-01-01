@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Brand } from '../components/Brand';
 import { initialState } from '../data/seed';
 import { Caller } from '../pages/Caller';
 import { SimulationContext, type Simulation } from '../simulation';
@@ -89,7 +90,7 @@ export function PhoneApp({ code }: { code: string }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="bg-navy px-5 py-2.5 text-white"><strong className="text-[17px]">PES SHRS</strong></header>
+      <header className="flex min-h-12 bg-navy text-white"><Brand /></header>
       {link !== 'on' && <p role="status" className="note">{LINK_TEXT[link]}</p>}
       {view && <SimulationContext value={value}><Caller /></SimulationContext>}
       {sending && (
